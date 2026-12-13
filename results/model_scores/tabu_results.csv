@@ -1,0 +1,9 @@
+instance,type,method,total_distance,num_vehicles,time_sec
+XML100_1111_01.vrp,CVRP,Tabu Search,36724.2,25,0.632
+XML100_1111_02.vrp,CVRP,Tabu Search,45303.16,25,0.622
+XML100_1111_03.vrp,CVRP,Tabu Search,32941.3,25,0.627
+XML100_1111_04.vrp,CVRP,Tabu Search,43585.29,34,0.731
+XML100_1111_05.vrp,CVRP,Tabu Search,39899.54,25,0.621
+C1_10_1.TXT,VRPTW,Tabu Search,245762.8,93,1.696
+C1_10_10.TXT,VRPTW,Tabu Search,249411.61,93,1.706
+C1_10_2.TXT,VRPTW,Tabu Search,248016.5,92,1.686

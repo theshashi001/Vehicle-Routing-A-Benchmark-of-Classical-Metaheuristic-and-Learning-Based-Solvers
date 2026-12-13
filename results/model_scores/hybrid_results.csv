@@ -1,0 +1,6 @@
+instance,type,method,dist_ppo,dist_hybrid,dist_greedy_2opt,improvement_pct,num_vehicles,time_sec
+XML100_1111_01.vrp,CVRP,Hybrid PPO+2opt,42878.41,27166.99,32110.41,36.64,17,1.824
+XML100_1111_02.vrp,CVRP,Hybrid PPO+2opt,32857.1,16597.95,39306.96,49.48,10,2.019
+XML100_1111_03.vrp,CVRP,Hybrid PPO+2opt,50658.77,32309.41,27443.69,36.22,24,2.062
+XML100_1111_04.vrp,CVRP,Hybrid PPO+2opt,51602.52,32346.32,39761.98,37.32,22,1.856
+XML100_1111_05.vrp,CVRP,Hybrid PPO+2opt,46968.02,30481.8,33848.95,35.1,18,1.908

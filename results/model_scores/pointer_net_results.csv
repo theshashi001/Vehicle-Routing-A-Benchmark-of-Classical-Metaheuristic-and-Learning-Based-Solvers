@@ -1,0 +1,6 @@
+instance,type,method,total_distance,num_vehicles,time_sec
+XML100_1111_01.vrp,CVRP,Pointer Network,42669.82,1,0.063
+XML100_1111_02.vrp,CVRP,Pointer Network,44644.63,1,0.04
+XML100_1111_03.vrp,CVRP,Pointer Network,39190.41,1,0.043
+XML100_1111_04.vrp,CVRP,Pointer Network,39397.92,1,0.037
+XML100_1111_05.vrp,CVRP,Pointer Network,41661.7,1,0.037

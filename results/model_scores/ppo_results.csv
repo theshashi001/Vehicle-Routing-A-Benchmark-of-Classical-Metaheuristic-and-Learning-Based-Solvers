@@ -1,0 +1,4 @@
+instance,type,method,total_distance,num_vehicles,time_sec
+XML100_1111_01.vrp,CVRP,PPO,1132.7,0,98.31
+XML100_1111_02.vrp,CVRP,PPO,1352.68,1,107.91
+XML100_1111_03.vrp,CVRP,PPO,2053.8,1,96.39

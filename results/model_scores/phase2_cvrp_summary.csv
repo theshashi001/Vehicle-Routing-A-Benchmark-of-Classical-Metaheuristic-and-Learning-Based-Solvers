@@ -1,0 +1,9 @@
+method,distance,rank
+Hybrid PPO+2opt,27780.494,1
+OR-Tools,32292.5875,2
+Greedy+2opt,34494.398,3
+Greedy,34837.986,4
+ACO,35193.052,5
+Tabu Search,39690.698,6
+Pointer Network,41512.89599999999,7
+Genetic Algorithm,49144.718,8

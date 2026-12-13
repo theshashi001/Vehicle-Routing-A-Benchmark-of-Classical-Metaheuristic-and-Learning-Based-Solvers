@@ -1,0 +1,9 @@
+instance,type,method,total_distance,num_vehicles,time_sec
+XML100_1111_01.vrp,CVRP,Genetic Algorithm,47723.55,25,1.146
+XML100_1111_02.vrp,CVRP,Genetic Algorithm,53582.91,25,1.149
+XML100_1111_03.vrp,CVRP,Genetic Algorithm,41721.98,25,1.158
+XML100_1111_04.vrp,CVRP,Genetic Algorithm,52754.95,34,1.19
+XML100_1111_05.vrp,CVRP,Genetic Algorithm,49940.2,25,1.14
+C1_10_1.TXT,VRPTW,Genetic Algorithm,258681.7,92,15.24
+C1_10_10.TXT,VRPTW,Genetic Algorithm,254813.96,93,15.649
+C1_10_2.TXT,VRPTW,Genetic Algorithm,256351.17,93,15.102
