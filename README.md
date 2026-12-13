@@ -154,6 +154,22 @@ files; writes to `results/audit/`; the log of the run included in this repositor
 3. Give every method an equal wall-clock budget and tune the metaheuristics; add HGS-CVRP as a strong reference.
 4. Replace the pointer network with an attention model trained with capacity-aware decoding (Kool et al., 2019).
 
+## What to expect next
+
+These are expectations, not results; each will be judged by feasibility first and gap to the published optimal
+solutions second.
+
+- **Feasible learned solvers.** Once the environment forces complete coverage, the PPO-based methods should produce
+  valid routes. I expect them to remain behind OR-Tools and tuned local search on 100-customer instances: neural
+  constructive methods usually need far more training and a better architecture than a 100-second run per instance.
+  The meaningful test is then speed and generalisation across instances, not a win on distance.
+- **Credible baselines.** A properly budgeted and tuned genetic algorithm, tabu search and ACO should close much of the
+  current gap to greedy + 2-opt, because today they run for about one second.
+- **A real optimality gap.** With the published optimal solutions, the 2.7% advantage of OR-Tools over greedy + 2-opt can
+  be restated as a gap to optimal, which is the number a reviewer will ask for.
+- **A broader sample.** Moving from five instances of one group to a stratified sample across route lengths, depot
+  positions and demand types will show where each method works and where it fails.
+
 ## References
 
 - Queiroga, E., Sadykov, R., Uchoa, E., Vidal, T. (2021). 10,000 optimal CVRP solutions for testing machine
