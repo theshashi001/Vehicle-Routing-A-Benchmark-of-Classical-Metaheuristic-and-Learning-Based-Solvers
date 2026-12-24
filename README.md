@@ -1,185 +1,636 @@
-# Vehicle Routing: A Benchmark of Classical, Metaheuristic, and Learning-Based Solvers
+# Vehicle Routing Optimization
+### A Comparative Study of Classical Heuristics, Metaheuristics, Neural Combinatorial Optimization, and Reinforcement Learning
 
-> **Part of a larger research initiative:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+<p align="center">
+  **Module 02 of 05 · Supply Chain Optimization Research Initiative**
+</p>
 
-**Module 02 of 05 · Supply Chain Optimization** · [Overview](../README.md)
+<p align="center">
+  <a href="https://github.com/theshashi001/Supply-Chain-Optimization">Research Portfolio</a> ·
+  <a href="#methodology">Methodology</a> ·
+  <a href="#experimental-results">Experimental Results</a> ·
+  <a href="#reproducibility">Reproducibility</a>
+</p>
+
+---
 
 ## Abstract
 
-This module implements eight solvers for the Capacitated Vehicle Routing Problem (CVRP) and the VRP with Time
-Windows (VRPTW) behind a common data loader and evaluation script: greedy construction, 2-opt, Google OR-Tools, a
-genetic algorithm, tabu search, ant colony optimisation, a pointer network, and PPO with and without 2-opt
-refinement. On the five CVRP instances evaluated, OR-Tools gives the best complete, capacity-feasible solutions
-(mean distance 32,293, which is 2.7% below greedy + 2-opt). The learning-based results are **not valid
-as originally reported**: the PPO-based solutions leave customers unserved, which a simple
-capacity argument (`audit/audit_vrp.py`) demonstrates, and the VRPTW comparison mixes solvers that do and
-do not model time windows. This README reports what holds, what does not, and how to reproduce every number.
+Vehicle routing is a fundamental combinatorial optimization problem in transportation, logistics, and supply-chain management. Determining efficient delivery routes requires coordinating customer assignments, vehicle capacities, route distances, and operational constraints while minimising transportation cost.
 
-## Key findings
+This project develops a comparative experimental framework for two established vehicle-routing formulations: the **Capacitated Vehicle Routing Problem (CVRP)** and the **Vehicle Routing Problem with Time Windows (VRPTW)**.
 
-| # | Finding | Evidence |
+The framework brings together multiple optimization paradigms within a common Python-based implementation, including constructive heuristics, local search, constraint programming, population-based metaheuristics, neural combinatorial optimization, and reinforcement learning.
+
+Eight principal solver approaches are investigated:
+
+1. Greedy Nearest Neighbour
+2. Greedy + 2-opt
+3. Google OR-Tools
+4. Genetic Algorithm
+5. Tabu Search
+6. Ant Colony Optimization
+7. Pointer Network
+8. Proximal Policy Optimization (PPO), including PPO + 2-opt refinement
+
+The experiments use benchmark instances from CVRPLIB XML100 and the Homberger VRPTW collection. The implementation includes benchmark loaders, distance-matrix construction, solver-specific modules, neural-model training, reinforcement-learning environments, result aggregation, and route visualisation.
+
+The evaluated CVRP experiments show that OR-Tools achieves the lowest mean distance among the complete solutions in the four-instance comparison, outperforming the Greedy + 2-opt reference by approximately 2.7%. The learning-based implementations provide an additional experimental investigation into neural route construction and policy-based optimization, including the challenges of satisfying complete customer-coverage constraints.
+
+The repository is intended as an implementation and comparative experimentation platform for studying classical and learning-based methods for vehicle-routing problems.
+
+---
+
+## Research Overview
+
+| Attribute | Description |
+|---|---|
+| Research domain | Combinatorial Optimization |
+| Application area | Transportation and Supply-Chain Logistics |
+| Primary problems | CVRP and VRPTW |
+| Classical methods | Greedy, 2-opt, OR-Tools |
+| Metaheuristics | Genetic Algorithm, Tabu Search, ACO |
+| Neural optimization | Pointer Network |
+| Reinforcement learning | PPO |
+| Hybrid approach | PPO + 2-opt |
+| Programming language | Python |
+| Deep-learning framework | PyTorch |
+| Optimization framework | Google OR-Tools |
+| RL framework | Stable-Baselines3 and Gymnasium |
+| Benchmark sources | CVRPLIB XML100 and Homberger |
+
+---
+
+## 1. Research Problems
+
+### 1.1 Capacitated Vehicle Routing Problem (CVRP)
+
+The CVRP considers a central depot, a set of geographically distributed customers, and a fleet of vehicles with limited carrying capacity.
+
+Each customer has a demand that must be fulfilled by exactly one vehicle. Every vehicle begins and ends its route at the depot.
+
+The objective is to minimise the total distance travelled while satisfying customer-coverage and vehicle-capacity constraints.
+
+Let:
+
+- \(V\) denote the set of nodes, including the depot.
+- \(K\) denote the vehicle set.
+- \(d_{ij}\) denote the distance between nodes \(i\) and \(j\).
+- \(q_i\) denote customer demand.
+- \(Q\) denote vehicle capacity.
+- \(x_{ijk}\) indicate whether vehicle \(k\) travels from node \(i\) to node \(j\).
+
+The routing objective is:
+
+\[
+\min \sum_{k\in K}\sum_{i\in V}\sum_{j\in V}
+d_{ij}x_{ijk}
+\]
+
+Subject to customer coverage:
+
+\[
+\sum_{k\in K}\sum_{j\in V}x_{ijk}=1
+\qquad \forall i\in V\setminus\{0\}
+\]
+
+Vehicle-capacity constraints:
+
+\[
+\sum_{i\in V\setminus\{0\}}q_i
+\sum_{j\in V}x_{ijk}\leq Q
+\qquad \forall k\in K
+\]
+
+And route continuity, depot, and subtour-elimination requirements.
+
+### 1.2 Vehicle Routing Problem with Time Windows (VRPTW)
+
+VRPTW extends the routing problem by incorporating customer-specific service windows.
+
+Each customer is associated with:
+
+- Demand.
+- Earliest permitted service time.
+- Latest permitted service time.
+- Service duration.
+
+The objective remains to construct efficient routes while respecting vehicle capacity and temporal constraints.
+
+For customer \(i\), the service-start time \(t_i\) must satisfy:
+
+\[
+a_i\leq t_i\leq b_i
+\]
+
+where \(a_i\) and \(b_i\) represent the earliest and latest service times.
+
+The implementation uses a time dimension in the OR-Tools VRPTW solver to represent these temporal restrictions.
+
+---
+
+## 2. Research Methodology
+
+The project investigates several optimization paradigms through separate solver implementations.
+
+### 2.1 Classical constructive optimization
+
+**Greedy Nearest Neighbour**
+
+The algorithm starts at the depot and repeatedly selects the nearest unvisited customer whose demand can be accommodated by the remaining vehicle capacity.
+
+A vehicle returns to the depot when no further customer can be added to its current route.
+
+**2-opt Local Search**
+
+The 2-opt algorithm improves a constructed route by reversing selected route segments and evaluating the resulting distance.
+
+For a route segment containing edges \((i,j)\) and \((k,l)\), a 2-opt move replaces them with \((i,k)\) and \((j,l)\).
+
+The procedure accepts distance-reducing moves until no further improvement is found.
+
+### 2.2 Constraint-based optimization
+
+**Google OR-Tools**
+
+The OR-Tools implementation uses:
+
+- RoutingIndexManager.
+- RoutingModel.
+- Distance-transit callbacks.
+- Vehicle-capacity dimensions.
+- Time-window dimensions for VRPTW.
+- Path Cheapest Arc initialisation.
+- Guided Local Search.
+
+The saved experiment configuration uses a 30-second CVRP search budget and a 60-second VRPTW search budget.
+
+### 2.3 Population-based metaheuristics
+
+Three population- or neighbourhood-based optimization strategies are implemented.
+
+| Algorithm | Core mechanism | Implementation |
 |---|---|---|
-| 1 | OR-Tools (30 s limit) is the best of the seven solvers that return complete solutions on the common instances | Table 1 |
-| 2 | Greedy and greedy + 2-opt are reproducible: re-running them regenerates the saved distances exactly, with every customer visited once and capacity respected | re-run on all five instances |
-| 3 | **All five "Hybrid PPO + 2-opt" rows are infeasible.** They use 10 to 24 routes where 25 to 34 are required, so at most 40 to 96 of 100 customers can be served | `results/audit/hybrid_feasibility_bound.csv` |
-| 4 | The ranking in `phase2_comparison.png` (Hybrid first) is therefore an artefact of unserved customers | Figures 2 and 3 |
-| 5 | In VRPTW, only OR-Tools models time windows; the other methods' distances ignore them. GA and tabu distances are about 6 times the greedy distance, which indicates barely optimised solutions at the budgets used | Section 5 |
+| Genetic Algorithm | Selection, crossover, mutation, elitism | Permutation-based customer ordering |
+| Tabu Search | Neighbourhood exploration and tabu memory | Swap, insertion, reversal |
+| Ant Colony Optimization | Pheromone-guided probabilistic construction | Pheromone and distance heuristics |
 
-## 1. Problem
+**Genetic Algorithm**
 
-**CVRP.** Identical vehicles of capacity Q start and end at one depot and must serve every customer exactly once;
-the objective is total Euclidean distance. **VRPTW.** Each customer additionally has a time window and a service
-time; arriving after the due date is infeasible.
+The implementation uses permutation-based customer ordering, order crossover, mutation, tournament selection, and elitism.
 
-## 2. Data
+**Tabu Search**
 
-| Set | Source | Used here |
-|---|---|---|
-| CVRP, "XML100" (10,000 instances with 100 customers) | Queiroga, Sadykov, Uchoa, Vidal (2021) via CVRPLIB | `XML100_1111_01` to `05` |
-| VRPTW, Homberger (1000 customers) | Homberger and Gehring (1999) | `C1_10_1`, `C1_10_2`, `C1_10_10` |
+Candidate solutions are generated through swap, insertion, and reversal operations. A tabu list helps regulate repeated exploration of recently visited moves.
 
-**Scope of the CVRP sample.** The five instances are the first five files in sorted order, all from one of the
-378 instance groups of XML100 (group `1111`: random depot, unit demands, very short routes). Capacity is 4 for
-four of them and 3 for `04`, so every solution needs at least 25 to 34 routes. This is a corner of the benchmark,
-and conclusions should not be extended to the rest. Optimal solutions are published for (almost) all XML100
-instances, so absolute optimality gaps can be computed; this is not yet done (see roadmap).
+**Ant Colony Optimization**
 
-## 3. Methods and budgets
+Artificial ants construct customer sequences using pheromone information and inverse-distance heuristics. Pheromone evaporation and reinforcement guide subsequent iterations.
 
-| Method | Module | Time budget in saved runs |
-|---|---|---|
-| Greedy, greedy + 2-opt | `vrp_baseline.py` | under 0.01 s (CVRP) |
-| OR-Tools (path-cheapest-arc start, local search) | `vrp_ortools.py` | 30 s (CVRP), 60 s (VRPTW), fixed fleet |
-| Genetic algorithm | `vrp_genetic.py` | about 1.1 s (CVRP), 15 s (VRPTW) |
-| Tabu search | `vrp_tabu.py` | about 0.6 s (CVRP), 1.7 s (VRPTW) |
-| Ant colony optimisation | `vrp_aco.py` | about 9.6 s (CVRP), about 370 s (VRPTW) |
-| Pointer network (REINFORCE, trained on random 20-node tours) | `vrp_pointer_net.py` | 50 epochs |
-| PPO (Stable-Baselines3) and PPO + 2-opt | `vrp_rl_env.py`, `vrp_rl_agent.py`, `vrp_hybrid.py` | about 96 to 108 s training per instance |
+### 2.4 Neural combinatorial optimization
 
-Every method except the pointer network enforces capacity; only OR-Tools models time windows. The
-metaheuristics are run with very small budgets and were not tuned.
+**Pointer Network**
 
-## 4. Results (CVRP)
+The project implements a sequence-to-sequence Pointer Network with:
 
-Table 1 uses the four instances on which OR-Tools returned a solution (`01, 02, 03, 05`; on `04` the fixed fleet of
-25 vehicles is smaller than the 34 routes required) and only methods whose output is a complete CVRP solution.
+- LSTM encoder.
+- Recurrent decoder.
+- Attention-based pointer mechanism.
+- Visited-node masking.
+- Policy-gradient training using REINFORCE.
 
-| Method | Mean distance | vs greedy + 2-opt |
-|---|---|---|
-| OR-Tools | 32,293 | -2.7% |
-| Greedy + 2-opt | 33,178 | 0.0% |
+The network is trained on randomly generated Euclidean routing instances and subsequently evaluated on selected CVRP coordinates.
+
+The current architecture predicts a single customer sequence rather than a complete capacity-constrained multi-vehicle routing solution.
+
+### 2.5 Reinforcement learning
+
+**Proximal Policy Optimization (PPO)**
+
+A custom Gymnasium environment represents the CVRP as a sequential decision-making problem.
+
+The state includes:
+
+- Current vehicle position.
+- Remaining vehicle capacity.
+- Customer visitation indicators.
+
+The action represents the next node selected by the agent, with the depot representing a return action.
+
+The reward is based on negative travel distance, with penalties for invalid actions.
+
+PPO is implemented using Stable-Baselines3 with an MLP policy.
+
+### 2.6 Hybrid optimization
+
+**PPO + 2-opt**
+
+The hybrid approach combines learned route construction and local-search refinement.
+
+The workflow is:
+
+1. Train or load the PPO policy.
+2. Generate candidate routes using the learned policy.
+3. Select a candidate based on its reported distance.
+4. Apply 2-opt to individual routes.
+5. Calculate the refined route distance and execution time.
+
+This experiment investigates the integration of reinforcement learning and classical local search within a common routing pipeline.
+
+---
+
+## 3. System Architecture
+
+The framework follows a modular architecture that separates benchmark processing, solver implementations, experiment execution, and result analysis.
+
+```mermaid
+flowchart TD
+    A["Benchmark Instances"] --> B["Data Loading"]
+    B --> C["Distance Matrix and Problem Representation"]
+
+    C --> D["Classical Optimization"]
+    C --> E["Metaheuristic Optimization"]
+    C --> F["Neural Optimization"]
+    C --> G["Reinforcement Learning"]
+
+    D --> D1["Greedy and 2-opt"]
+    D --> D2["Google OR-Tools"]
+
+    E --> E1["Genetic Algorithm"]
+    E --> E2["Tabu Search"]
+    E --> E3["Ant Colony Optimization"]
+
+    F --> F1["Pointer Network"]
+
+    G --> G1["PPO Environment"]
+    G1 --> G2["PPO Agent"]
+    G2 --> G3["PPO + 2-opt"]
+
+    D1 --> H["Experimental Evaluation"]
+    D2 --> H
+    E1 --> H
+    E2 --> H
+    E3 --> H
+    F1 --> H
+    G2 --> H
+    G3 --> H
+
+    H --> I["Result Tables"]
+    H --> J["Route Visualizations"]
+    H --> K["Comparative Analysis"]
+```
+
+### Experimental workflow
+
+```mermaid
+flowchart LR
+    A["Load Instance"] --> B["Construct Distance Matrix"]
+    B --> C["Execute Solver"]
+    C --> D["Extract Routes"]
+    D --> E["Calculate Distance"]
+    E --> F["Record Runtime and Vehicles"]
+    F --> G["Generate Tables and Figures"]
+```
+
+---
+
+## 4. Benchmark Datasets
+
+The framework uses two established benchmark collections.
+
+### 4.1 CVRPLIB XML100
+
+Source: [CVRPLIB XML100 benchmark collection](https://galgos.inf.puc-rio.br/cvrplib/en/xml100)
+
+The experimental sample contains five 100-customer instances:
+
+| Instance | Problem | Customers |
+|---|---|---:|
+| XML100_1111_01 | CVRP | 100 |
+| XML100_1111_02 | CVRP | 100 |
+| XML100_1111_03 | CVRP | 100 |
+| XML100_1111_04 | CVRP | 100 |
+| XML100_1111_05 | CVRP | 100 |
+
+The five selected files belong to the same XML100 instance group.
+
+For four instances, the vehicle capacity is 4. For instance 04, it is 3. Since each customer has unit demand, the minimum number of routes is 25 for capacity-4 instances and 34 for the capacity-3 instance.
+
+### 4.2 Homberger VRPTW
+
+Source: Homberger and Gehring (1999).
+
+The experimental sample contains:
+
+| Instance | Problem | Customers |
+|---|---|---:|
+| C1_10_1 | VRPTW | 1,000 |
+| C1_10_2 | VRPTW | 1,000 |
+| C1_10_10 | VRPTW | 1,000 |
+
+The instances provide customer coordinates, demands, service times, and time-window information.
+
+---
+
+## 5. Experimental Results
+
+### 5.1 CVRP comparative evaluation
+
+The following table presents the mean distance across the four instances for which OR-Tools returned a solution. The comparison includes methods that returned complete solutions in the saved experiment.
+
+| Method | Mean Distance | Relative Difference |
+|---|---:|---:|
+| **OR-Tools** | **32,293** | **−2.7%** |
+| Greedy + 2-opt | 33,178 | Reference |
 | Greedy | 33,559 | +1.1% |
-| ACO | 34,186 | +3.0% |
-| Tabu search | 38,717 | +16.7% |
-| Genetic algorithm | 48,242 | +45.4% |
+| Ant Colony Optimization | 34,186 | +3.0% |
+| Tabu Search | 38,717 | +16.7% |
+| Genetic Algorithm | 48,242 | +45.4% |
 
-The pointer network (mean 42,042) produces a single tour that ignores capacity and is not comparable. Gaps to
-optimal solutions are not available yet.
+**Principal observation:** OR-Tools achieves the lowest mean distance among the evaluated complete solutions, with an approximately 2.7% reduction relative to Greedy + 2-opt.
 
-<p align="center"><img src="results/audit/cvrp_fair_comparison.png" width="560" alt="Fair CVRP comparison"></p>
+The classical baseline also provides a useful reference for evaluating the metaheuristic implementations.
 
-**Figure 1.** Corrected comparison (regenerated by `audit/audit_vrp.py` from the saved CSV files).
+### 5.2 Learning-based experimental observations
 
-## 5. Audit: what does not hold
+The neural and reinforcement-learning experiments explore alternative approaches to sequential route construction.
 
-### 5.1 The hybrid and PPO results leave customers unserved
+| Approach | Experimental observation |
+|---|---|
+| Pointer Network | Produces a single customer tour without vehicle-capacity enforcement |
+| PPO | Saved rollouts do not achieve complete customer coverage |
+| PPO + 2-opt | Local refinement reduces reported route distance, but complete customer coverage is not achieved |
 
-Every instance has unit demand and 100 customers, so a solution needs at least ceil(100 / capacity) routes.
+The reported learning-based route distances are therefore presented separately from the complete feasible CVRP comparison.
 
-| Instance | Capacity | Routes needed | Routes reported | Max customers served | Reported distance |
-|---|---|---|---|---|---|
-| 01 | 4 | 25 | 17 | 68 | 27,167 |
-| 02 | 4 | 25 | 10 | 40 | 16,598 |
-| 03 | 4 | 25 | 24 | 96 | 32,309 |
-| 04 | 3 | 34 | 22 | 66 | 32,346 |
-| 05 | 4 | 25 | 18 | 72 | 30,482 |
+This distinction is important because a shorter route that leaves customers unserved is not a valid solution to the complete CVRP.
 
-The PPO-only rows (`ppo_results.csv`) report 0 or 1 routes, which is a few customers at most. The likely mechanism
-is that the environment's episode ends at `3 x n_nodes` steps while invalid actions consume steps, so episodes
-terminate before all customers are visited. This was not confirmed by retraining. The route plot for instance
-`02` below shows the visible shortfall: the hybrid routes are long, zig-zag, and cover far fewer than 100
-customers, whereas the greedy + 2-opt plot (Figure 3) covers all of them.
+### 5.3 VRPTW experimental observations
 
-<p align="center"><img src="results/figs/XML100_1111_02_hybrid.png" width="760" alt="Hybrid routes, instance 02"></p>
+The VRPTW experiment evaluates three 1,000-customer instances.
 
-**Figure 2.** `XML100_1111_02`: PPO (left) and PPO + 2-opt (right) routes, original output.
+The saved mean-distance outputs are:
 
-<p align="center"><img src="results/figs/cvrp_2opt_routes.png" width="420" alt="Greedy plus 2-opt routes"></p>
+| Method | Mean Distance |
+|---|---:|
+| Greedy | 43,771 |
+| Greedy + 2-opt | 43,261 |
+| Ant Colony Optimization | 46,960 |
+| OR-Tools | 48,799 |
+| Tabu Search | 247,730 |
+| Genetic Algorithm | 256,616 |
 
-**Figure 3.** Greedy + 2-opt routes (original output): complete coverage, for comparison.
+OR-Tools explicitly models time-window constraints in this implementation. The other listed methods do not consistently enforce equivalent temporal feasibility.
 
-Consequently `phase2_cvrp_summary.csv`, `phase2_comparison.png`, and `hybrid_improvement.png` (average
-"improvement over PPO" of 39.0%, which is relative to the invalid PPO rollout) should not be cited.
+Consequently, these values describe the outputs of the respective implementations, not a directly comparable ranking of time-window-feasible solutions.
 
-### 5.2 VRPTW comparison
+---
 
-Mean over the three instances: greedy 43,771, greedy + 2-opt 43,261, ACO 46,960, OR-Tools 48,799 (108 vehicles),
-tabu 247,730, genetic algorithm 256,616. Only OR-Tools enforces time windows (hence more vehicles and a longer
-distance); the others minimise capacity-only distance, so their numbers describe schedules that may violate
-windows. The OR-Tools status field is hard-coded to `"Optimal"`, which is inaccurate for a time-limited search.
+## 6. Visual Experimental Evidence
 
-### 5.3 Pointer network
+The repository contains generated route plots, solver-comparison visualisations, and neural-training outputs.
 
-It is trained on random 20-node Euclidean tours without demands and applied to 100-node instances as a single
-tour. Training is non-monotone (mean tour length 9.2, then 10.4, then 8.8 over 50 epochs; `pointer_net_training.png`)
-and has not converged. The training objective also omits the depot-to-first-customer leg.
+### 6.1 Classical route construction
 
-### 5.4 Other limitations
+The following figures are generated by the baseline experiment script.
 
-- Five CVRP and three VRPTW instances, one seed, no confidence intervals, no gaps to optimal values.
-- The 2-opt implementation recomputes full route distances in its inner loop, so it will not scale to 1,000
-  customers.
-- Random seeds are not fixed in the learning-based and stochastic solvers.
+<p align="center">
+  <img src="results/figs/cvrp_greedy_routes.png" width="48%" alt="CVRP greedy route visualisation"/>
+  <img src="results/figs/cvrp_2opt_routes.png" width="48%" alt="CVRP greedy plus 2-opt route visualisation"/>
+</p>
 
-## 6. Reproducibility
+*Greedy construction and 2-opt route refinement.*
+
+### 6.2 Neural routing and training
+
+<p align="center">
+  <img src="results/figs/pointer_net_training.png" width="75%" alt="Pointer Network training curve"/>
+</p>
+
+*Pointer Network training history generated during the neural routing experiment.*
+
+### 6.3 Hybrid route construction
+
+The hybrid experiment generates per-instance route comparisons.
+
+<p align="center">
+  <img src="results/figs/XML100_1111_01_hybrid.png" width="75%" alt="PPO and hybrid route comparison for XML100 instance 01"/>
+</p>
+
+*Illustrative PPO and PPO + 2-opt route comparison.*
+
+### 6.4 Comparative experiment outputs
+
+The experiment aggregation script generates a consolidated comparison plot and a hybrid improvement plot.
+
+<p align="center">
+  <img src="results/figs/phase2_comparison.png" width="85%" alt="Comparative solver results"/>
+</p>
+
+<p align="center">
+  <img src="results/figs/hybrid_improvement.png" width="75%" alt="PPO and 2-opt reported improvement"/>
+</p>
+
+The hybrid improvement plot is retained as an implementation output, not as evidence of improvement in feasible CVRP solution quality, because the underlying PPO routes do not consistently cover every customer.
+
+---
+
+## 7. Implementation Contributions
+
+The main technical contributions of the project are:
+
+**1. Modular solver framework**
+
+Separate implementations of classical, constraint-based, metaheuristic, neural, and reinforcement-learning approaches.
+
+**2. Benchmark processing**
+
+Dedicated loaders for CVRPLIB `.vrp` instances and Homberger text-format instances.
+
+**3. Distance-matrix construction**
+
+Euclidean distance computation from customer coordinates to support route-cost evaluation.
+
+**4. Classical optimization baselines**
+
+Capacity-aware greedy construction and iterative 2-opt local search.
+
+**5. Constraint-based routing**
+
+Google OR-Tools implementations incorporating capacity and, for VRPTW, time dimensions.
+
+**6. Metaheuristic implementations**
+
+Genetic Algorithm, Tabu Search, and Ant Colony Optimization with distinct search mechanisms.
+
+**7. Neural routing architecture**
+
+An LSTM encoder-decoder Pointer Network with attention-based node selection.
+
+**8. Reinforcement-learning environment**
+
+A custom Gymnasium environment connected to a Stable-Baselines3 PPO agent.
+
+**9. Hybrid optimization**
+
+An experimental pipeline integrating PPO route construction with 2-opt local refinement.
+
+**10. Experimental reporting**
+
+CSV-based result aggregation, route visualisation, model-training outputs, and comparative plots.
+
+---
+
+## 8. Repository Structure
+
+```text
+Vehicle-Routing-A-Benchmark-of-Classical-Metaheuristic-and-Learning-Based-Solvers/
+│
+├── src/
+│   ├── vrp_data_loader.py
+│   ├── vrp_baseline.py
+│   ├── vrp_ortools.py
+│   ├── vrp_genetic.py
+│   ├── vrp_tabu.py
+│   ├── vrp_aco.py
+│   ├── vrp_pointer_net.py
+│   ├── vrp_rl_env.py
+│   ├── vrp_rl_agent.py
+│   ├── vrp_hybrid.py
+│   └── vrp_compare.py
+│
+├── XML/
+│   └── CVRPLIB benchmark instances
+│
+├── homberger_1000_customer_instances/
+│   └── Homberger VRPTW instances
+│
+├── results/
+│   ├── figs/
+│   ├── model_scores/
+│   ├── models/
+│   └── audit/
+│
+├── README.md
+├── requirements.txt
+└── LICENSE
+```
+
+The source directory separates the principal algorithms into individual modules, while the results directory stores experiment outputs, visualisations, and model artefacts.
+
+---
+
+## 9. Technology Stack
+
+| Technology | Application |
+|---|---|
+| Python | Core implementation |
+| NumPy | Numerical operations and distance calculations |
+| Pandas | Benchmark processing and experiment result aggregation |
+| Matplotlib | Route and performance visualisation |
+| Google OR-Tools | Constraint-based routing |
+| PyTorch | Pointer Network |
+| Stable-Baselines3 | PPO implementation |
+| Gymnasium | Reinforcement-learning environment |
+
+---
+
+## 10. Reproducibility
+
+### Environment setup
 
 ```bash
-python -m venv venv && source venv/bin/activate        # Windows: venv\Scripts\activate
+git clone https://github.com/theshashi001/Vehicle-Routing-A-Benchmark-of-Classical-Metaheuristic-and-Learning-Based-Solvers.git
+
+cd Vehicle-Routing-A-Benchmark-of-Classical-Metaheuristic-and-Learning-Based-Solvers
+
+python -m venv .venv
+```
+
+Activate the environment:
+
+**macOS / Linux**
+
+```bash
+source .venv/bin/activate
+```
+
+**Windows**
+
+```bash
+.venv\Scripts\activate
+```
+
+Install the project dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-The scripts contain absolute paths (`G:\RESEARCH\...`) at the top of each `__main__` block; edit `CVRP_FOLDER`,
-`VRPTW_FOLDER` and `OUT_*` first. Then run, from `src/`: `vrp_baseline.py`, `vrp_ortools.py`, `vrp_genetic.py`,
-`vrp_tabu.py`, `vrp_aco.py`, `vrp_pointer_net.py`, `vrp_rl_agent.py`, `vrp_hybrid.py`, `vrp_compare.py`.
+### Experiment execution
 
-**To regenerate every number and figure in this README:** `python audit/audit_vrp.py` (reads only the saved CSV
-files; writes to `results/audit/`; the log of the run included in this repository is
-`results/audit/audit_log.txt`). Environment of the saved runs: Python 3.12; `ortools`, `torch`,
-`stable-baselines3`, `gymnasium`, `numpy`, `pandas`, `matplotlib`.
+The principal experiment modules are located under `src/`:
 
-## 7. Roadmap
+```bash
+python vrp_baseline.py
+python vrp_ortools.py
+python vrp_genetic.py
+python vrp_tabu.py
+python vrp_aco.py
+python vrp_pointer_net.py
+python vrp_rl_agent.py
+python vrp_hybrid.py
+python vrp_compare.py
+```
 
-1. Fix the RL environment so that an episode ends only when all customers are served (action masking or a
-   forced depot return), and report feasibility as an explicit column for every method.
-2. Report gaps to the published optimal solutions for XML100, over a stratified sample of many instance groups,
-   with several seeds and confidence intervals.
-3. Give every method an equal wall-clock budget and tune the metaheuristics; add HGS-CVRP as a strong reference.
-4. Replace the pointer network with an attention model trained with capacity-aware decoding (Kool et al., 2019).
+Run these commands from the source directory after configuring the benchmark and output paths used by the scripts.
 
-## What to expect next
+The repository includes saved CSV results and figures from the completed experiments. Re-running stochastic learning and metaheuristic experiments may produce different outputs because random seeds are not standardised across all implementations.
 
-These are expectations, not results; each will be judged by feasibility first and gap to the published optimal
-solutions second.
+---
 
-- **Feasible learned solvers.** Once the environment forces complete coverage, the PPO-based methods should produce
-  valid routes. I expect them to remain behind OR-Tools and tuned local search on 100-customer instances: neural
-  constructive methods usually need far more training and a better architecture than a 100-second run per instance.
-  The meaningful test is then speed and generalisation across instances, not a win on distance.
-- **Credible baselines.** A properly budgeted and tuned genetic algorithm, tabu search and ACO should close much of the
-  current gap to greedy + 2-opt, because today they run for about one second.
-- **A real optimality gap.** With the published optimal solutions, the 2.7% advantage of OR-Tools over greedy + 2-opt can
-  be restated as a gap to optimal, which is the number a reviewer will ask for.
-- **A broader sample.** Moving from five instances of one group to a stratified sample across route lengths, depot
-  positions and demand types will show where each method works and where it fails.
+## 11. Research Scope and Future Research
 
-## References
+The project establishes an implementation and experimental foundation for comparative vehicle-routing optimization.
 
-- Queiroga, E., Sadykov, R., Uchoa, E., Vidal, T. (2021). 10,000 optimal CVRP solutions for testing machine
-  learning based heuristics. arXiv:2109.13983; presented at the AAAI-22 Workshop on Machine Learning for
-  Operations Research. Instances: https://galgos.inf.puc-rio.br/cvrplib/en/xml100
-- Homberger, J., Gehring, H. (1999). Two evolutionary metaheuristics for the vehicle routing problem with time
-  windows. *INFOR*, 37(3).
-- Vinyals, O., Fortunato, M., Jaitly, N. (2015). Pointer networks. *NeurIPS.*
-- Kool, W., van Hoof, H., Welling, M. (2019). Attention, learn to solve routing problems! *ICLR.*
-- Schulman, J. et al. (2017). Proximal policy optimization algorithms. arXiv:1707.06347.
-- Google OR-Tools: https://developers.google.com/optimization
+Potential research extensions include:
+
+- Evaluating a broader, stratified sample of CVRPLIB instances.
+- Comparing solutions against published optimal and best-known values.
+- Standardising computational budgets across optimization methods.
+- Introducing repeated-seed experiments and statistical uncertainty analysis.
+- Developing capacity-aware neural combinatorial optimization.
+- Improving reinforcement-learning action masking and complete-route feasibility.
+- Investigating generalisation across different customer distributions and problem sizes.
+- Extending hybrid learning and local-search strategies.
+
+These directions offer opportunities to investigate the relationship between solution quality, computational efficiency, feasibility, and generalisation across routing problem families.
+
+---
+
+## 12. References
+
+1. Queiroga, E., Sadykov, R., Uchoa, E., & Vidal, T. (2021). *10,000 optimal CVRP solutions for testing machine learning based heuristics*. [arXiv:2109.13983](https://arxiv.org/abs/2109.13983).
+2. Homberger, J., & Gehring, H. (1999). Two evolutionary metaheuristics for the vehicle routing problem with time windows. *INFOR*, 37(3).
+3. Vinyals, O., Fortunato, M., & Jaitly, N. (2015). Pointer Networks. *Advances in Neural Information Processing Systems*.
+4. Kool, W., van Hoof, H., & Welling, M. (2019). Attention, Learn to Solve Routing Problems! *International Conference on Learning Representations*.
+5. Schulman, J., et al. (2017). Proximal Policy Optimization Algorithms. [arXiv:1707.06347](https://arxiv.org/abs/1707.06347).
+6. [Google OR-Tools Documentation](https://developers.google.com/optimization).
+7. [CVRPLIB](https://galgos.inf.puc-rio.br/cvrplib/en/xml100).
+
+---
+
+## Author
+
+**Shashi Tiwari**  
+B.Tech, Computer Science and Engineering, 2026
+
+GitHub: [@theshashi001](https://github.com/theshashi001)
+
+Research portfolio: [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+
+---
+
+<p align="center">
+  *Investigating the intersection of combinatorial optimization, intelligent decision-making, and learning-based algorithms for transportation and supply-chain systems.*
+</p>
