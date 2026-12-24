@@ -1,5 +1,7 @@
 # Vehicle Routing: A Benchmark of Classical, Metaheuristic, and Learning-Based Solvers
 
+> **Part of a larger research initiative:** [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
+
 **Module 01 of 04 · Supply Chain Optimization** · [Overview](../README.md)
 
 ## Abstract
