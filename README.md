@@ -14,6 +14,21 @@
 
 ---
 
+
+---
+
+## Part of the Supply Chain Optimization Research Portfolio
+
+This project is one of five interconnected research modules within the **Supply Chain Optimization: Benchmarks and Testbeds for Classical and Learning-Based Methods** initiative.
+
+Explore all five research modules in the central repository:
+
+**[← Back to the Central Supply Chain Optimization Repository](https://github.com/theshashi001/Supply-Chain-Optimization-Benchmarks-and-Testbeds-for-Classical-and-Learning-Based-Methods)**
+
+---
+
+
+
 ## Abstract
 
 Vehicle routing is a fundamental combinatorial optimization problem in transportation, logistics, and supply-chain management. Determining efficient delivery routes requires coordinating customer assignments, vehicle capacities, route distances, and operational constraints while minimising transportation cost.
@@ -627,7 +642,6 @@ B.Tech, Computer Science and Engineering, 2026
 
 GitHub: [@theshashi001](https://github.com/theshashi001)
 
-Research portfolio: [Supply Chain Optimization](https://github.com/theshashi001/Supply-Chain-Optimization)
 
 ---
 
